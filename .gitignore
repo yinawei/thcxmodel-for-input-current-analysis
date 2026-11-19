@@ -15,3 +15,13 @@ plot_for_figures/data/*/time_cx
 
 # Generated manuscript figures
 plot_for_figures/figures/
+
+# Current repository layout
+Python_Code/plot_for_figures/figures/
+**/mindcurrent
+**/generate_network
+*.bak
+*~
+.venv/
+Python_Code/Simulations_Data/**/time_cx
+Python_Code/Simulations_Data/**/time_cxa
