@@ -43,6 +43,15 @@ run_trials Simulations_Data 3 hard_gamma gamma_hard
 
 ## 2. Install Python dependencies
 
+The [requirements file](Python_Code/requirements.txt) installs all seven packages below.
+
+| Purpose | Packages |
+| --- | --- |
+| Numerical analysis and signal processing | `numpy`, `scipy` |
+| Plotting | `matplotlib>=3.9` |
+| Running notebooks | `jupyterlab`, `nbclient`, `ipykernel` |
+| Excel export | `openpyxl` |
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
