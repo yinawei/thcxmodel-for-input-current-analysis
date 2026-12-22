@@ -25,3 +25,15 @@ Python_Code/plot_for_figures/figures/
 .venv/
 Python_Code/Simulations_Data/**/time_cx
 Python_Code/Simulations_Data/**/time_cxa
+
+# Keep the verified gzip recordings in Git instead of their local text copies.
+/Simulations_Code/Simulations_Data/rand2/rand_hard1/out/time_cx
+/Simulations_Code/Simulations_Data/rand2/rand_hard1/out/time_cxa
+/Simulations_Code/Sleep_C++/rand2_hard/out/time_cx
+/Simulations_Code/Sleep_C++/rand2_hardNO/out/time_cx
+
+# Local build products and editor backups
+*.o
+*.obj
+*.swp
+*.orig

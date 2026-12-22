@@ -21,9 +21,9 @@ except ImportError:  # Allow direct execution:
 
 
 # ========================= User configuration =========================
-ROOT = Path("../Simulations_Data")
-#ROOT = Path("../Simulations_Data_STDPOFF")
-#ROOT = Path("../Simulations_noinput")
+ROOT = Path(__file__).resolve().parents[2] / "Simulations_Code" / Path("Simulations_Data")
+#ROOT = Path(__file__).resolve().parents[2] / "Simulations_Code" / Path("Simulations_Data_STDPOFF")
+#ROOT = Path(__file__).resolve().parents[2] / "Simulations_Code" / Path("Simulations_noinput")
 
 CONDITION = "hard"  # "Bio" reads rand_Bio0...9; "hard" reads rand_hard0...9
 #CONDITION = "Bio"
@@ -161,7 +161,7 @@ def main() -> None:
     zz = run_analysis(ROOT, CONDITION, FILENAMES, MAKE_PLOTS)
     for field, values in zz.items():
         print(f"{field}: shape={values.shape}")
-    print(f"NPZ saved to: {ROOT / f'Perf_{CONDITION}_python.npz'}")
+    print(f"NPZ saved to: {ROOT / f'Perf_{CONDITION}_python_8seeds.npz'}")
     if MAKE_PLOTS:
         plt.show()
 

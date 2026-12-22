@@ -23,7 +23,7 @@ from plot_task_weight_time import (
 HERE = Path(__file__).resolve().parent
 
 
-SIMULATION_ROOT = HERE.parent / "Simulations_Data"
+SIMULATION_ROOT = HERE.parents[1] / "Simulations_Code" / "Simulations_Data"
 OUTPUT_STEM = HERE / "figures" / "all_synaptic_weight_change_encoding_vs_consolidation_relative_index"
 
 BASELINE_TIME_S = 0

@@ -532,7 +532,7 @@ int main(int argc,char **argv){
   //std::string bio_input_file = "../input_waveform/Hardware_5s.csv";
   //std::string bio_input_file = "../../input_waveform/Bio_Waveforms_50s.csv";
   //std::string bio_input_file = "../input_waveform/bio10.csv";
-  std::string bio_input_file = "../../input_waveform/HW10.csv";
+  std::string bio_input_file = "../../../input_waveform/HW10.csv";
   if (!load_bio_input_csv(bio_input_file, bio_waveform_col)) {
     std::cerr << "Failed to load biological input waveform." << std::endl;
     exit(1);

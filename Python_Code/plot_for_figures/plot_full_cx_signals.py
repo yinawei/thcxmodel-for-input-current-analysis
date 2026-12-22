@@ -21,11 +21,11 @@ from matplotlib.transforms import blended_transform_factory
 
 
 HERE = Path(__file__).resolve().parent
-# The script now lives in code/Python/sleep_plot, while the simulation runs
-# are stored in code/Sleep_C++. Resolve both locations from the shared code
-# directory so the paths do not depend on the current working directory.
-CODE_ROOT = HERE.parents[0]
-SIM_ROOT = CODE_ROOT / "Sleep_C++"
+PROJECT_ROOT = HERE.parents[1]
+SIM_ROOT = Path(os.environ.get(
+    "THCX_SLEEP_RUNS_DIR", PROJECT_ROOT / "Simulations_Code" / "Sleep_C++"
+))
+SOURCE_DATA = PROJECT_ROOT / "source_data" / "SourceData_Figure_5ab.xlsx"
 RUNS = (
     ("No input", SIM_ROOT / "rand2_hardNO" / "out", "#7566A8"),
     ("Input", SIM_ROOT / "rand2_hard" / "out", "#27877D"),
@@ -33,7 +33,7 @@ RUNS = (
 OUTPUT = HERE /"figures"/"full_CX_signals_no_input_vs_input"
 CX_CELL_TYPE = 4
 SKIP_START_S = 10.0
-LFP_BAND_HZ = (0.2, 500.0)
+LFP_BAND_HZ = (0.2, 100.0)
 THETA_BAND_HZ = (4.0, 8.0)
 GAMMA_BAND_HZ = (30.0, 100.0)
 ZOOM_WINDOW_ORIGINAL_S = (46, 47)
@@ -129,6 +129,35 @@ def filter_band(time_s: np.ndarray, signal: np.ndarray,
     return sosfiltfilt(sos, signal)
 
 
+def save_source_data(loaded) -> None:
+    """Write Figure 5a and 5b source values to separate worksheets."""
+    from itertools import zip_longest
+
+    from openpyxl import Workbook
+
+    workbook = Workbook(write_only=True)
+    panel_names = {"No input": "Figure 5a", "Input": "Figure 5b"}
+    for condition, _, times, mean_voltage, lfp, theta, gamma, spike_times, ids in loaded:
+        sheet = workbook.create_sheet(panel_names[condition])
+        zoom = (times >= ZOOM_WINDOW_S[0]) & (times <= ZOOM_WINDOW_S[1])
+        sheet.append([f"Spike raster ({condition})", None, None,
+                      "Full LFP", None, None, None, "Zoomed traces"])
+        sheet.append(["Time (s)", "Neuron #", None,
+                      "Time (s)", "LFP (mV)", "Unfiltered CX mean (mV)", None,
+                      "Time (s)", "LFP (mV)", "Theta (mV)", "Gamma (mV)"])
+        spikes = zip(spike_times, ids.astype(int))
+        full = zip(times, lfp, mean_voltage)
+        detail = zip(times[zoom], lfp[zoom], theta[zoom], gamma[zoom])
+        for spike, signal, cropped in zip_longest(spikes, full, detail):
+            sheet.append([*(spike or (None, None)), None,
+                          *(signal or (None, None, None)), None,
+                          *(cropped or (None, None, None, None))])
+
+    SOURCE_DATA.parent.mkdir(parents=True, exist_ok=True)
+    workbook.save(SOURCE_DATA)
+    print(f"Saved source data: {SOURCE_DATA}")
+
+
 def main() -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     # Preserve the requested 8-inch width in every exported format.
@@ -160,6 +189,8 @@ def main() -> None:
         theta = filter_band(t_v, mean_v, THETA_BAND_HZ)
         gamma = filter_band(t_v, mean_v, GAMMA_BAND_HZ)
         loaded.append((condition, color, t_v, mean_v, lfp, theta, gamma, t_s, cell_id))
+
+    save_source_data(loaded)
 
     global_start = min(item[2][0] for item in loaded)
     global_stop = max(item[2][-1] for item in loaded)

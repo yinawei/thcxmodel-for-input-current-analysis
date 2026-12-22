@@ -5,8 +5,8 @@
 echo "The script starts now."
 
 # Create TEMP directory if it doesn't exist
-if [ ! -d "rand3_hardTEMP" ]; then
-    echo "Error: rand3_hardTEMP directory not found!"
+if [ ! -d "rand_hardTEMP" ]; then
+    echo "Error: rand_hardTEMP directory not found!"
     exit 1
 fi
 
@@ -14,33 +14,33 @@ for num in 0 1 2 3 4 5 6 7 8 9; do
     echo "Processing rand$num"
     
     # Create destination directory
-    mkdir -p rand3_hard$num
+    mkdir -p rand_hard$num
     
     # Copy files with error checking
-    if [ -n "$(ls -A rand3_hardTEMP/ 2>/dev/null)" ]; then
-        cp -r rand3_hardTEMP/* rand3_hard$num/ 2>/dev/null || {
+    if [ -n "$(ls -A rand_hardTEMP/ 2>/dev/null)" ]; then
+        cp -r rand_hardTEMP/* rand_hard$num/ 2>/dev/null || {
             # Alternative method if glob fails
-            find rand3_hardTEMP/ -mindepth 1 -maxdepth 1 -exec cp -r {} rand3_hard$num/ \;
+            find rand_hardTEMP/ -mindepth 1 -maxdepth 1 -exec cp -r {} rand_hard$num/ \;
         }
     else
-        echo "Warning: rand3_hardTEMP/ is empty"
+        echo "Warning: rand_hardTEMP/ is empty"
     fi
     
     # Modify main.cpp if it exists
-    if [ -f "rand3_hard$num/main.cpp" ]; then
-        cd rand3_hard$num
+    if [ -f "rand_hard$num/main.cpp" ]; then
+        cd rand_hard$num
         sed -i.bak "s/TEMP/${num}/g" main.cpp
         cd ..
     else
-        echo "Warning: main.cpp not found in rand3_hard$num"
+        echo "Warning: main.cpp not found in rand_hard$num"
     fi
 done
 
 #for num in 0 1 2 3 4 5 6 7 8 9; do
 #    echo "copy rand$num"
-#    mkdir -p rand3_hard$num
-#    cp -r rand3_hardTEMP/* rand3_hard$num/
-#    cd rand3_hard$num
+#    mkdir -p rand_hard$num
+#    cp -r rand_hardTEMP/* rand_hard$num/
+#    cd rand_hard$num
     #cat currents.h |sed s/'#define time2(a) (2)'/'#define time2(a) (RANDNUM)'/ >currents_temp.h
 #    sed -i.bak s/TEMP/${num}/ main.cpp
 #done

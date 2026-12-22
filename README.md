@@ -1,126 +1,156 @@
-# thcxmodel-for-input-current-analysis
+# Thalamocortical model for input current analysis
 
-Simulation, analysis, and plotting code for biological (Bio) and BNC input currents in a thalamocortical network model.
-
-## Workflow
-
-1. Run the network simulations.
-2. Install the Python environment.
-3. Run the Python analysis and plotting scripts.
-4. Run the PSD, theta–gamma coupling, and figure notebooks.
-
-Analysis requires simulation outputs. To reproduce the manuscript figures only, install the Python environment and run the notebooks in `Python_Code/plot_for_figures` using the bundled data.
-
-## Repository structure
-
-```text
-thcxmodel-for-input-current-analysis/
-|-- Simulations_Code/
-|   |-- Simulations_Data/          # Simulation templates by seed
-|   |-- Simulations_Data_STDPOFF/  # STDP-off simulation templates
-|   `-- input_waveform/            # Input current waveforms
-`-- Python_Code/
-    |-- Simulations_Data/          # Subset of simulation outputs
-    |-- perf_analysis/             # Performance analysis scripts
-    |-- psd_coupling_analysis/     # PSD and coupling notebooks
-    `-- plot_for_figures/          # Figure scripts, notebooks, and prepared data
-```
-
-All `cd` commands below start from the repository root.
+Run each shell block from the repository root in Bash. To plot the supplied examples, start at section 2. To regenerate the simulation outputs, use a separate checkout and start at section 1. Running simulations in the example checkout can overwrite recordings.
 
 ## 1. Run the simulations
 
-Simulations require GNU C++ with OpenMP support. Apple's default `g++` is Clang and does not support the Makefile's `-fopenmp` option. Rebuild the supplied binaries before use.
+Use Linux with glibc, GNU g++, OpenMP and Make. The model uses GNU random-number functions. For each trial, the suffix 0–9 selects one of ten waveforms after the time column in the CSV.
 
-Templates: `Simulations_Code/Simulations_Data/rand2` through `rand9`. STDP-off templates: `Simulations_Code/Simulations_Data_STDPOFF`. Input waveforms: `Simulations_Code/input_waveform`.
+| Condition | Input in `Simulations_Code/input_waveform` | Trial prefix |
+| --- | --- | --- |
+| Biological | `bio10-4.csv` | `rand_Bio` |
+| BNC | `HW10.csv` | `rand_hard` |
+| Unmodulated gamma | `HW_gamma10-2.csv` | `rand_gamma_hard` |
 
-Example for one seed:
+For Fig. 5a–b, run the no-input and BNC simulations.
 
 ```bash
-cd Simulations_Code/Simulations_Data/rand2
-bash copy_sweep_Bio
-bash copy_sweep_hard
-for trial in rand_Bio{0..9} rand_hard{0..9}; do
-    mkdir -p "$trial/out"
+for run in rand2_hardNO rand2_hard; do
+    (cd "Simulations_Code/Sleep_C++/$run" && mkdir -p out && make -B run) || break
 done
-bash run_sweep_Bio
-bash run_sweep_hard
 ```
 
-Repeat for the required seeds and conditions. `Bio` denotes biological input; `hard` denotes BNC input. Each trial writes to its `out/` directory.
+For the sequence task, generate trials from the seed-specific templates. The following block runs 80 Bio and 80 BNC simulations with STDP on, 80 BNC simulations with STDP off and 10 gamma controls for seed 3. To test one condition, run only the first call to `run_trials` with a single seed.
 
-## 2. Install the Python environment
+```bash
+(
+set -e
+run_trials() (
+    cd "Simulations_Code/$1/rand$2"
+    bash "copy_sweep_$3"
+    for i in {0..9}; do
+        (cd "rand_$4$i" && mkdir -p out && make -B run) || exit 1
+    done
+)
+for seed in {2..9}; do
+    run_trials Simulations_Data "$seed" hard hard
+    run_trials Simulations_Data "$seed" Bio Bio
+    run_trials Simulations_Data_STDPOFF "$seed" hard hard
+done
+run_trials Simulations_Data 3 hard_gamma gamma_hard
+)
+```
 
-Run from the repository root:
+## 2. Install Python dependencies
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install numpy scipy 'matplotlib>=3.9' jupyterlab
+python -m pip install -r Python_Code/requirements.txt
+mkdir -p Python_Code/plot_for_figures/figures Python_Code/perf_analysis/figures source_data
 ```
 
-## 3. Run the Python scripts (.py)
-
-The bundled `Python_Code/Simulations_Data` contains only a subset of outputs. Generate the missing trials before running full analyses. Copy outputs into that tree or update the analysis paths to the generated data.
-
-### Performance analysis
+Optional gamma control verification uses the BNC waveforms and matches energy separately for each channel. The script writes `HW_gamma10-2.regenerated.csv` alongside the archived input.
 
 ```bash
-cd Python_Code/perf_analysis
-python Main_perf.py
-python plot_mean_performance_time.py
+python Simulations_Code/input_waveform/create_hw_gamma10.py
 ```
 
-Before running:
+## 3. Run Python scripts
 
-- In `Main_perf.py`, set `ROOT`, `FILENAMES`, `CONDITION` (`"Bio"` or `"hard"`), and `MAKE_PLOTS`. Each configured seed requires trials 0–9. Results are saved under `ROOT`.
-- In `plot_mean_performance_time.py`, set `SIMULATION_ROOT` to the intended data tree.
-
-### Additional plotting scripts
-
-The standalone scripts require additional inputs: `plot_full_cx_signals.py` expects `Python_Code/Sleep_C++`; `plot_seq_example.py` expects trial `params.txt` and uncompressed `time_cx`. Configure their input paths before running.
+For the example checkout, restore missing configuration files from the matching templates and decompress voltage recordings. Existing files are preserved. Fig. 5a–b require both sleep runs from section 1 if their recordings are absent.
 
 ```bash
-cd Python_Code/plot_for_figures
-python plot_full_cx_signals.py
-python plot_seq_example.py
+(
+set -e
+cd Simulations_Code
+for seed in {2..9}; do
+    d="Simulations_Data/rand$seed"
+    if [ ! -f "$d/rand_hard1/connection_info2" ]; then
+        cp "$d/rand_hardTEMP/connection_info2" "$d/rand_hard1/"
+    fi
+done
+if [ ! -f Simulations_Data/rand3/rand_hard1/params.txt ]; then
+    cp Simulations_Data/rand3/rand_hardTEMP/params.txt Simulations_Data/rand3/rand_hard1/
+fi
+for f in Sleep_C++/*/out/time_cx.gz Simulations_Data/rand3/*/out/time_cx.gz; do
+    if [ -f "$f" ] && [ ! -f "${f%.gz}" ]; then gzip -dk "$f"; fi
+done
+)
 ```
 
-## 4. Run the notebooks (.ipynb)
-
-Launch notebooks from their own directory and run cells from top to bottom.
-
-### PSD and theta–gamma coupling
+Generate Fig. 5 and the three Excel workbooks in `source_data/` (5ab, 5c and 5d, respectively).
 
 ```bash
-cd Python_Code/psd_coupling_analysis
-jupyter lab
+python Python_Code/plot_for_figures/plot_full_cx_signals_savesourcedata.py
+python Python_Code/plot_for_figures/plot_seq_example_savesourcedata.py
+python Python_Code/perf_analysis/plot_mean_performance_time_savesourcedata.py
 ```
 
-Set the input paths, then run the relevant notebook from top to bottom:
+Fig. 5d plots sequence similarity for BNC trial 1 across seeds 2–9 with STDP on. To plot synaptic weights, run `plot_all_weights.py` and `plot_task_weight_time.py` in `Python_Code/perf_analysis`.
 
-- `calculate_psd.ipynb`
-- `calculate_theta_gamma_coupling.ipynb`
-- `calculate_theta_gamma_coupling-gamma.ipynb`
-
-Voltage inputs must match the filename used by the notebook (`time_cx` or `time_cx.gz`).
-
-### Reproduce the manuscript figures
-
-The six notebooks use the bundled data; rerunning simulations is unnecessary.
+For full task performance, first generate trials 0–9 for every seed in the selected condition. In `Python_Code/perf_analysis/Main_perf.py`, set `ROOT` to the STDP-on or STDP-off directory and `CONDITION` to `"Bio"` or `"hard"`. Use `"hard"` for STDP off.
 
 ```bash
-cd Python_Code/plot_for_figures
-jupyter lab
+python Python_Code/perf_analysis/Main_perf.py
 ```
 
-Run each notebook from top to bottom, using this directory as its working directory:
+The script writes `Perf_<condition>_python_8seeds.npz` under the selected simulation root.
 
-- `Performance-comparison-HARDvsBio.ipynb`
-- `Performance-comparison-HARDvsSTOPSTDP.ipynb`
-- `comparison-single_psd.ipynb`
-- `plot_forfigures-raster.ipynb`
-- `theta_gamma_coupling_plot.ipynb`
-- `theta_gamma_coupling_plot-gamma.ipynb`
+## 4. Run notebooks
 
-The notebooks read prepared NPZ files from `data/` and example simulation outputs from `../Simulations_Data/`. NumPy reads `time_cx.gz` directly; no extraction is needed.
+Start `jupyter lab` at the repository root. Run each notebook from top to bottom with its own directory as the working directory.
+
+### Recalculate from simulations
+
+In `Python_Code/psd_coupling_analysis` run
+
+- `calculate_psd.ipynb` for Bio trials 0–9, seeds 2–6. For BNC, switch the trial path to `rand_hard` and change the aggregate output filename before rerunning.
+- `calculate_theta_gamma_coupling.ipynb` for Bio versus BNC, seed 3, trials 0–9. For gamma versus BNC, switch both `filepath_bio` and `savefilename` to the commented gamma alternatives and rerun.
+
+### Plot the results
+
+In `Python_Code/plot_for_figures`, the performance and coupling notebooks read prepared NPZ files from `data/`. To use new results, point their input variables to the new archives. For STDP off, the plotting archive is named `Perf_hard_python_stdpoff_8seeds.npz`. Check filename capitalization on Linux.
+
+| Notebook | Input |
+| --- | --- |
+| `Performance-comparison-HARDvsBio.ipynb` | Bio and BNC performance |
+| `Performance-comparison-HARDvsSTOPSTDP.ipynb` | BNC performance with STDP on and off |
+| `theta_gamma_coupling_plot.ipynb` | Bio versus BNC coupling |
+| `theta_gamma_coupling_plot-gamma.ipynb` | Gamma versus BNC coupling |
+| `comparison-single_psd.ipynb` | `psd_data.npz` in the Bio and BNC seed 3, trial 1 output directories |
+| `plot_forfigures-raster.ipynb` | Seed 3, trial 1 voltage, spike and current recordings |
+
+Figures are saved in the respective Python subdirectories under `figures/`.
+
+## Tested environment and runtime
+
+The supplied examples were tested on macOS 26.7.3 (Apple M5 Pro, 64 GiB RAM) with an x86_64 Python 3.9.20 environment, NumPy 2.0.2, SciPy 1.13.1, Matplotlib 3.9.4 and openpyxl 3.1.5. The table reports wall time for a single sequential run using the Agg backend. Each script or notebook ran in its own Python process.
+
+| Task | Approximate time |
+| --- | ---: |
+| Regenerate and verify gamma controls | 2 s |
+| Fig. 5a–b and Excel export | 8 s |
+| Fig. 5c and Excel export | 4 s |
+| Fig. 5d and Excel export | 13 s |
+| Both synaptic weight scripts | 2 s |
+| Six plotting notebooks, executed as Python cells | 7 s |
+| Total | 36 s |
+
+These timings exclude installation, decompression, Jupyter startup, full network simulations and recalculation of all performance and coupling statistics. Linux simulation runtime and compiler version were not measured in this test.
+
+The reference Bio–BNC coupling results were reproduced separately using Python 3.9.7, NumPy 1.21.2 and SciPy 1.7.3 (MI p = 0.2201, MVL p = 0.4080). Numerical library versions can affect phase binning. Use this reference environment when checking the archived statistics.
+
+## Model attribution
+
+The thalamocortical network model was adapted from the computational model developed by Wei et al. (2020).
+
+[Original repository](https://github.com/bazhlab-ucsd/sleep-sws-stimulation)
+
+The present implementation extends the original model to investigate the effects of biological and BNC-generated rhythmic inputs on cortical dynamics and memory consolidation.
+
+All original author attribution notices have been retained.
+
+## Reference
+
+Wei et al. (2020). [Stimulation Augments Spike Sequence Replay and Memory Consolidation during Slow-Wave Sleep](https://doi.org/10.1523/JNEUROSCI.1427-19.2019). *Journal of Neuroscience*, **40**(4), 811–824.

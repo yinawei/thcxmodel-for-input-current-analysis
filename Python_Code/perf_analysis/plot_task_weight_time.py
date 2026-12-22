@@ -16,12 +16,12 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 
-SIMULATION_ROOT = HERE.parent / "Simulations_Data"
+SIMULATION_ROOT = HERE.parents[1] / "Simulations_Code" / "Simulations_Data"
 OUTPUT_STEM = HERE /"figures"/"task_related_weight_time"
 OUTPUT_CSV = HERE /"figures"/"task_related_weight_time.csv"
 
 
-#SIMULATION_ROOT = HERE.parent / "Simulations_Data_STDPOFF"
+#SIMULATION_ROOT = HERE.parents[1] / "Simulations_Code" / "Simulations_Data_STDPOFF"
 #OUTPUT_STEM = HERE /"figures"/"task_related_weight_time_STDPOFF"
 #OUTPUT_CSV = HERE /"figures"/"task_related_weight_time_STDPOFF.csv"
 

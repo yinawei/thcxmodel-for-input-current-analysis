@@ -53,7 +53,7 @@ GROUP_COLORS = ('#7566A8', '#438DAD', '#B76B80', '#27877D', '#C18F48')
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out-dir', type=Path,
-                        default=REPO_ROOT / 'Simulations_Data'
+                        default=REPO_ROOT.parent / 'Simulations_Code' / 'Simulations_Data'
                         / 'rand3' / 'rand_hard1' / 'out')
     parser.add_argument('--starts-ms', nargs=5, type=float,
                         help='Override all five original-time example starts in ms.')

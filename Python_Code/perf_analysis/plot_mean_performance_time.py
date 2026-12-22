@@ -32,14 +32,14 @@ except ImportError:
 
 
 HERE = Path(__file__).resolve().parent
-#SIMULATION_ROOT = HERE.parent / "Simulations_Data"
-#OUTPUT_STEM = HERE /"figures"/ "mean_recall_performance"
-#OUTPUT_CSV = HERE /"figures"/ "mean_recall_performance.csv"
+SIMULATION_ROOT = HERE.parents[1] / "Simulations_Code" / "Simulations_Data"
+OUTPUT_STEM = HERE /"figures"/ "mean_recall_performance"
+OUTPUT_CSV = HERE /"figures"/ "mean_recall_performance.csv"
 
 
-SIMULATION_ROOT = HERE.parent / "Simulations_Data_STDPOFF"
-OUTPUT_STEM = HERE /"figures"/ "mean_recall_performance_STDPOFF"
-OUTPUT_CSV = HERE /"figures"/ "mean_recall_performance_STDPOFF.csv"
+#SIMULATION_ROOT = HERE.parents[1] / "Simulations_Code" / "Simulations_Data_STDPOFF"
+#OUTPUT_STEM = HERE /"figures"/ "mean_recall_performance_STDPOFF"
+#OUTPUT_CSV = HERE /"figures"/ "mean_recall_performance_STDPOFF.csv"
 
 SEEDS = (2, 3, 4, 5, 6,7,8,9)
 STAGE_TITLE_LABELS = (
